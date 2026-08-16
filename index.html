@@ -1,0 +1,3977 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Les énigmes d'Eleonore</title>
+
+
+    <style>
+
+        /* =====================================================
+           BASE
+        ===================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #111;
+            color: white;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        #game {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+
+        /* =====================================================
+           PIÈCES
+        ===================================================== */
+
+        .room {
+            position: absolute;
+            inset: 0;
+            display: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .room.active {
+            display: block;
+        }
+
+        .room > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .scene-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+
+        /* =====================================================
+           PORTE
+        ===================================================== */
+
+        .door {
+            position: absolute;
+            right: 7%;
+            bottom: 0;
+            left: auto;
+            transform: none;
+            width: 130px;
+            height: 220px;
+            background:
+                linear-gradient(90deg, #3d2817 0%, #5c3d24 45%, #4a3020 100%);
+            border: 7px solid #24150d;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            cursor: not-allowed;
+            transition: 0.3s;
+            z-index: 50;
+            box-shadow:
+                inset 0 0 30px rgba(0,0,0,0.35),
+                4px 0 12px rgba(0,0,0,0.2);
+        }
+
+        .door::before {
+            content: "";
+            position: absolute;
+            left: 12%;
+            right: 12%;
+            top: 10%;
+            bottom: 8%;
+            border: 3px solid rgba(36,21,13,0.7);
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        .door::after {
+            content: "";
+            position: absolute;
+            right: 18%;
+            top: 52%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #c9a227, #7a5a10);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .door.open {
+            cursor: pointer;
+            box-shadow:
+                0 0 25px rgba(255,255,255,0.4),
+                inset 0 0 25px rgba(0,0,0,0.5);
+        }
+
+        .door.open .door-arrow {
+            display: block;
+        }
+
+        .door-arrow {
+            display: none;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 55px;
+            color: white;
+            animation: doorArrow 1s infinite alternate;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @keyframes doorArrow {
+            from { transform: translate(-50%, -50%); }
+            to   { transform: translate(-40%, -50%); }
+        }
+
+
+        /* =====================================================
+           OBJETS
+        ===================================================== */
+
+        .object {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .object:hover {
+            transform: scale(1.06);
+            filter: brightness(1.12);
+        }
+
+        .deco {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+
+        /* =====================================================
+           POPUP
+        ===================================================== */
+
+        #popupContainer {
+            position: fixed;
+            inset: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+        }
+
+        #popupContainer.active {
+            display: flex;
+        }
+
+        .popup {
+            width: min(700px, 95vw);
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            background: #f5f5f5;
+            color: #111;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 20px 80px rgba(0,0,0,0.7);
+            position: relative;
+        }
+
+        .popup h2 {
+            margin-top: 0;
+        }
+
+        .popup button {
+            padding: 13px 28px;
+            margin: 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .yes {
+            background: #3ca55c;
+            color: white;
+        }
+
+        .yes:disabled {
+            background: #8aab8a;
+            cursor: wait;
+            opacity: 0.7;
+        }
+
+        .continue {
+            background: #222;
+            color: white;
+        }
+
+
+        /* =====================================================
+           INTRO — pièce sobre
+        ===================================================== */
+
+        #intro {
+            background:
+                linear-gradient(180deg, #3a3632 0%, #2a2724 55%, #1e1c1a 100%);
+        }
+
+        #intro .scene-layer.wall {
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0,
+                    transparent 118px,
+                    rgba(0,0,0,0.06) 118px,
+                    rgba(0,0,0,0.06) 120px
+                );
+        }
+
+        #intro .scene-layer.floor {
+            bottom: 0;
+            top: auto;
+            height: 28%;
+            background:
+                linear-gradient(180deg, #4a3f35, #2e2720);
+            box-shadow: inset 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        #intro .scene-layer.light {
+            background:
+                radial-gradient(
+                    ellipse 40% 35% at 50% 18%,
+                    rgba(255,230,180,0.18),
+                    transparent 70%
+                );
+        }
+
+        #intro .scene-layer.baseboard {
+            bottom: 28%;
+            top: auto;
+            height: 12px;
+            background: #1a1614;
+        }
+
+        .introSign {
+            position: absolute;
+            left: 50%;
+            top: 32%;
+            transform: translate(-50%, -50%);
+            padding: 28px 44px;
+            background:
+                linear-gradient(180deg, #6b4a2e 0%, #4a3020 100%);
+            border: 6px solid #2a1a0e;
+            outline: 2px solid #8b6914;
+            color: #f5ead6;
+            font-size: clamp(22px, 4.5vw, 48px);
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-align: center;
+            cursor: pointer;
+            box-shadow:
+                0 12px 40px rgba(0,0,0,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            z-index: 10;
+        }
+
+        .introSign::before,
+        .introSign::after {
+            content: "";
+            position: absolute;
+            top: -14px;
+            width: 8px;
+            height: 14px;
+            background: #3a3a3a;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .introSign::before { left: 18%; }
+        .introSign::after  { right: 18%; }
+
+
+        /* =====================================================
+           BOUTON NON
+        ===================================================== */
+
+        #noButton {
+            position: relative;
+            background: #777;
+            color: white;
+        }
+
+
+        /* =====================================================
+           CUISINE — soirée alcoolisée
+        ===================================================== */
+
+        #villeneuve {
+            background: linear-gradient(180deg, #e8e4df 0%, #d8d2cb 45%, #c5bfb8 100%);
+        }
+
+        #villeneuve .scene-layer.tiles {
+            bottom: 28%;
+            top: auto;
+            height: 42%;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    #f0ece8 0,
+                    #f0ece8 38px,
+                    #ddd8d2 38px,
+                    #ddd8d2 40px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    #f0ece8 0,
+                    #f0ece8 38px,
+                    #ddd8d2 38px,
+                    #ddd8d2 40px
+                );
+            box-shadow: inset 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        #villeneuve .scene-layer.counter {
+            bottom: 28%;
+            top: auto;
+            height: 14%;
+            background:
+                linear-gradient(180deg, #8b7355, #6b5740);
+            border-top: 3px solid #5a4835;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.15);
+        }
+
+        #villeneuve .scene-layer.floor {
+            bottom: 0;
+            top: auto;
+            height: 28%;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #5c4a38 0,
+                    #5c4a38 80px,
+                    #4a3a2c 80px,
+                    #4a3a2c 82px
+                );
+        }
+
+        #villeneuve .scene-layer.cabinet {
+            bottom: 42%;
+            top: auto;
+            left: 0;
+            right: 55%;
+            height: 22%;
+            background: linear-gradient(180deg, #c8c0b8, #a89e94);
+            border-top: 2px solid #b0a89e;
+            box-shadow: inset 0 -8px 16px rgba(0,0,0,0.1);
+        }
+
+        #villeneuve .scene-layer.stain {
+            bottom: 30%;
+            left: 15%;
+            width: 18%;
+            height: 6%;
+            background:
+                radial-gradient(
+                    ellipse,
+                    rgba(120,40,40,0.35),
+                    transparent 70%
+                );
+            transform: rotate(-8deg);
+        }
+
+        .bottle {
+            width: 28px;
+            height: 72px;
+            z-index: 3;
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+        }
+
+        .bottle::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 58px;
+            border-radius: 4px 4px 6px 6px;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.14);
+        }
+
+        .bottle::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 18px;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .bottle .label {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) rotate(-8deg);
+            width: 26px;
+            padding: 3px 2px;
+            background: rgba(255,255,255,0.78);
+            border: 1px solid rgba(0,0,0,0.15);
+            border-radius: 3px;
+            color: #2a1810;
+            font-size: 6px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-align: center;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            z-index: 2;
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.08);
+        }
+
+        .bottle-champagne::before {
+            background: linear-gradient(90deg, #1a5c2e, #2d8a4a, #1a5c2e);
+        }
+
+        .bottle-champagne::after {
+            background: #c9a227;
+        }
+
+        .bottle-beer::before {
+            background: linear-gradient(90deg, #8b6914, #c9a227, #8b6914);
+            width: 20px;
+            height: 52px;
+        }
+
+        .bottle-beer::after {
+            background: #555;
+            width: 18px;
+            height: 8px;
+            top: 12px;
+        }
+
+        .bottle-wine::before {
+            background: linear-gradient(90deg, #4a1520, #7a2535, #4a1520);
+            height: 62px;
+        }
+
+        .bottle-wine::after {
+            background: #2a1520;
+        }
+
+        .glass-deco {
+            width: 18px;
+            height: 28px;
+            border: 2px solid rgba(200,200,200,0.5);
+            border-radius: 0 0 8px 8px;
+            background: rgba(180,60,60,0.25);
+            box-shadow: inset 0 0 8px rgba(255,255,255,0.18);
+        }
+
+        .cig-pack {
+            position: absolute;
+            width: 52px;
+            height: 68px;
+            z-index: 3;
+            background: linear-gradient(180deg, #f5f0e9, #d8d1c7);
+            border: 2px solid rgba(70,50,40,0.35);
+            border-radius: 6px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.16);
+        }
+
+        .cig-pack::before {
+            content: "";
+            position: absolute;
+            inset: 10px 8px 16px;
+            background: linear-gradient(180deg, #d4c6b4, #ebdfcf);
+            border-radius: 3px;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+        }
+
+        .cig-pack::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 18%;
+            transform: translateX(-50%);
+            width: 26px;
+            height: 18px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, #a73f2f, #7b2f22);
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.18);
+        }
+
+        .cig-pack .cig-lines {
+            position: absolute;
+            left: 50%;
+            top: 26%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .cig-pack .cig-lines span {
+            display: block;
+            width: 20px;
+            height: 2px;
+            background: rgba(40,40,40,0.78);
+            border-radius: 2px;
+        }
+
+        .sign {
+            padding: 12px 20px;
+            background: linear-gradient(180deg, #9a7040, #6b4a28);
+            border: 4px solid #3d2814;
+            color: #f5ead6;
+            font-weight: bold;
+            font-size: 14px;
+            letter-spacing: 0.12em;
+            cursor: pointer;
+            border-radius: 3px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            text-transform: uppercase;
+        }
+
+        .tableau-frame {
+            width: 110px;
+            height: 90px;
+            padding: 0;
+            background:
+                linear-gradient(135deg, #4a6080, #2a4060, #5a7090);
+            border: 10px solid #8b6914;
+            outline: 3px solid #5a4010;
+            box-shadow:
+                0 8px 24px rgba(0,0,0,0.35),
+                inset 0 0 20px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            z-index: 3;
+        }
+
+        .tableau-frame::after {
+            content: "";
+            position: absolute;
+            inset: 14px;
+            bottom: 22px;
+            background:
+                linear-gradient(180deg, #87a8c4 30%, #5a8090 60%, #3a6050 100%);
+            border: 1px solid rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+
+        .tableau-frame::before {
+            content: "";
+            position: absolute;
+            left: -18px;
+            top: 18px;
+            width: 18px;
+            height: 48px;
+            background: linear-gradient(180deg, #7b5f3b, #5f452f);
+            border-radius: 3px;
+            box-shadow: 0 0 0 3px rgba(85,62,41,0.5);
+        }
+
+
+        /* =====================================================
+           PUZZLE
+        ===================================================== */
+
+        #puzzleArea {
+            width: min(650px, 90vw);
+            aspect-ratio: 867 / 659;
+            margin: 20px auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            background: #222;
+            border: 4px solid #222;
+        }
+
+        .puzzlePiece {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-image: url("asset/tableau-regles.PNG");
+            background-repeat: no-repeat;
+            background-size: 300% 300%;
+            cursor: pointer;
+            transition: transform 0.15s, filter 0.15s;
+        }
+
+        .puzzlePiece:hover {
+            filter: brightness(1.15);
+        }
+
+        .puzzlePiece.selected {
+            outline: 5px solid #2196f3;
+            z-index: 5;
+            filter: brightness(1.2);
+        }
+
+        .puzzleInstructions {
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+
+        /* =====================================================
+           FORÊT
+        ===================================================== */
+
+        #forest {
+            background: linear-gradient(180deg, #7eb8e8 0%, #a8d4f0 35%, #8ec87a 35%, #6aaa5a 100%);
+        }
+
+        #forest .scene-layer.ground {
+            bottom: 0;
+            top: auto;
+            height: 32%;
+            background:
+                linear-gradient(180deg, #5a8a3a, #3d6028);
+        }
+
+        #forest .scene-layer.path {
+            bottom: 0;
+            top: auto;
+            left: 30%;
+            width: 40%;
+            height: 32%;
+            background:
+                linear-gradient(180deg, #8b7355, #6b5740);
+            clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+        }
+
+        #forest .scene-layer.fog {
+            background:
+                linear-gradient(180deg, transparent 50%, rgba(255,255,255,0.08) 100%);
+        }
+
+        .tree {
+            width: 90px;
+            height: 200px;
+            z-index: 2;
+        }
+
+        .tree::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 55px;
+            background: linear-gradient(90deg, #4a3020, #6b4a30, #4a3020);
+            border-radius: 2px;
+        }
+
+        .tree::after {
+            content: "";
+            position: absolute;
+            bottom: 45px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 48px solid transparent;
+            border-right: 48px solid transparent;
+            border-bottom: 130px solid #2d5a28;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25));
+        }
+
+        .tree:nth-child(odd)::after {
+            border-bottom-color: #356830;
+        }
+
+        .tent {
+            width: 160px;
+            height: 120px;
+            z-index: 3;
+        }
+
+        .tent::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 80px solid transparent;
+            border-right: 80px solid transparent;
+            border-bottom: 95px solid #c47830;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,0.3));
+        }
+
+        .tent::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 55px solid transparent;
+            border-right: 55px solid transparent;
+            border-bottom: 70px solid #d49040;
+        }
+
+        .tent .tent-pole {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 95px;
+            background: #5a4030;
+            z-index: -1;
+        }
+
+        .tent .tent-flap {
+            position: absolute;
+            bottom: 0;
+            left: 58%;
+            width: 30px;
+            height: 45px;
+            background: #a06028;
+            clip-path: polygon(0 0, 100% 30%, 100% 100%, 0 100%);
+            opacity: 0.85;
+        }
+
+        .forest-sign {
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .forest-sign::before {
+            content: "";
+            position: absolute;
+            bottom: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 60px;
+            background: linear-gradient(90deg, #5a4030, #7a5840, #5a4030);
+        }
+
+
+        /* =====================================================
+           PISCINE
+        ===================================================== */
+
+        #pool {
+            background: linear-gradient(180deg, #5eb0e8 0%, #87ceeb 40%, #d4c4a0 40%, #c4b490 100%);
+        }
+
+        #pool .scene-layer.deck {
+            bottom: 0;
+            top: auto;
+            height: 38%;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #e8dcc8 0,
+                    #e8dcc8 60px,
+                    #d8ccb8 60px,
+                    #d8ccb8 62px
+                );
+        }
+
+        #pool .scene-layer.pool-area {
+            bottom: 12%;
+            top: auto;
+            left: 15%;
+            width: 70%;
+            height: 42%;
+            background: #38afe8;
+            border: 12px solid #e8e8e8;
+            border-radius: 8px;
+            box-shadow:
+                inset 0 0 40px rgba(0,80,140,0.3),
+                0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        #pool .scene-layer.pool-area::before {
+            content: "";
+            position: absolute;
+            inset: 8%;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 18px,
+                    rgba(255,255,255,0.12) 18px,
+                    rgba(255,255,255,0.12) 20px
+                );
+        }
+
+        #pool .scene-layer.pool-area::after {
+            content: "";
+            position: absolute;
+            top: 15%;
+            left: 10%;
+            width: 30%;
+            height: 20%;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            filter: blur(8px);
+        }
+
+        .bouee {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 8px solid #e84040;
+            background: radial-gradient(circle at 35% 35%, #fff, #f0e0e0);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+
+        .bouee::after {
+            content: "";
+            position: absolute;
+            inset: 22%;
+            border-radius: 50%;
+            background: #38afe8;
+            opacity: 0.5;
+        }
+
+        .transat {
+            width: 100px;
+            height: 35px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            z-index: 2;
+        }
+
+        .transat::before {
+            content: "";
+            position: absolute;
+            bottom: -18px;
+            left: 8%;
+            width: 6px;
+            height: 22px;
+            background: #ccc;
+            transform: rotate(-15deg);
+        }
+
+        .transat::after {
+            content: "";
+            position: absolute;
+            bottom: -18px;
+            right: 8%;
+            width: 6px;
+            height: 22px;
+            background: #ccc;
+            transform: rotate(15deg);
+        }
+
+        .ice {
+            width: 40px;
+            height: 40px;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            line-height: 1;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.14));
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .ice::before {
+            content: "🍦";
+            position: static;
+            transform: none;
+            display: block;
+        }
+
+        .ice::after {
+            display: none;
+        }
+
+        .ice.removed {
+            opacity: 0;
+            transform: scale(0.4) rotate(12deg);
+            pointer-events: none;
+        }
+
+        .pool-sign {
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .pool-sign::before {
+            content: "";
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 55px;
+            background: linear-gradient(90deg, #666, #999, #666);
+        }
+
+
+        /* =====================================================
+           PHARE — Saint-Jean-de-Luz, nuit
+        ===================================================== */
+
+        #lighthouse {
+            background: linear-gradient(180deg, #0a0e1a 0%, #121830 45%, #0c1820 100%);
+        }
+
+        #lighthouse .scene-layer.stars {
+            background-image:
+                radial-gradient(1px 1px at 5% 10%, #fff, transparent),
+                radial-gradient(1px 1px at 12% 25%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 18% 8%, #fff, transparent),
+                radial-gradient(1px 1px at 25% 18%, #fff, transparent),
+                radial-gradient(1px 1px at 32% 5%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 38% 22%, #fff, transparent),
+                radial-gradient(1px 1px at 45% 12%, #fff, transparent),
+                radial-gradient(1px 1px at 52% 28%, rgba(255,255,255,0.7), transparent),
+                radial-gradient(1px 1px at 58% 6%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 65% 20%, #fff, transparent),
+                radial-gradient(1px 1px at 72% 10%, #fff, transparent),
+                radial-gradient(1px 1px at 78% 26%, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 85% 8%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 92% 18%, #fff, transparent),
+                radial-gradient(1px 1px at 8% 35%, rgba(255,255,255,0.5), transparent),
+                radial-gradient(1px 1px at 48% 32%, rgba(255,255,255,0.6), transparent),
+                radial-gradient(1px 1px at 88% 30%, rgba(255,255,255,0.5), transparent);
+        }
+
+        #lighthouse .scene-layer.sea {
+            bottom: 0;
+            top: auto;
+            height: 38%;
+            background:
+                linear-gradient(180deg, #0a2030 0%, #061018 100%);
+        }
+
+        #lighthouse .scene-layer.sea::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: rgba(80,120,160,0.3);
+        }
+
+        #lighthouse .scene-layer.coast {
+            bottom: 35%;
+            top: auto;
+            left: 0;
+            right: 45%;
+            height: 8%;
+            background: #1a2530;
+            clip-path: polygon(0 100%, 15% 40%, 35% 70%, 55% 30%, 75% 60%, 100% 20%, 100% 100%);
+        }
+
+        #lighthouse .scene-layer.moon {
+            top: 8%;
+            right: 12%;
+            left: auto;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle at 35% 35%, #fffef0, #e8e0c0);
+            border-radius: 50%;
+            box-shadow: 0 0 40px rgba(255,255,220,0.25);
+        }
+
+        .lighthouse-tower {
+            position: absolute;
+            right: 14%;
+            bottom: 35%;
+            width: 64px;
+            height: min(340px, 48vh);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .lighthouse-tower::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 58px;
+            height: 78%;
+            background:
+                repeating-linear-gradient(
+                    180deg,
+                    #f0ece8 0,
+                    #f0ece8 24px,
+                    #c0392b 24px,
+                    #c0392b 48px
+                );
+            border-radius: 4px 4px 0 0;
+            box-shadow:
+                inset -4px 0 12px rgba(0,0,0,0.15),
+                4px 0 16px rgba(0,0,0,0.3);
+        }
+
+        .lighthouse-tower::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 56px;
+            height: 48px;
+            background: linear-gradient(180deg, #c0392b, #8b2020);
+            border-radius: 4px 4px 0 0;
+            box-shadow:
+                0 0 20px rgba(255,200,100,0.4),
+                inset 0 -8px 16px rgba(0,0,0,0.2);
+        }
+
+        .lighthouse-glow {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #fff8c0, #ffd040);
+            border-radius: 50%;
+            box-shadow: 0 0 30px #ffd040, 0 0 60px rgba(255,200,80,0.5);
+            animation: lighthouseGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes lighthouseGlow {
+            0%, 100% { opacity: 0.7; }
+            50%      { opacity: 1; }
+        }
+
+        .lightBeam {
+            position: absolute;
+            right: 20%;
+            top: 22%;
+            width: 65%;
+            height: 120px;
+            display: none;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(255,255,210,0.75),
+                    rgba(255,255,210,0.15),
+                    transparent
+                );
+            transform: rotate(-4deg);
+            transform-origin: right center;
+            pointer-events: none;
+            z-index: 3;
+            filter: blur(1px);
+        }
+
+        .lightBeam.active {
+            display: block;
+            animation: beamSweep 4s ease-in-out infinite;
+        }
+
+        @keyframes beamSweep {
+            0%, 100% { opacity: 0.85; transform: rotate(-4deg); }
+            50%      { opacity: 1; transform: rotate(-2deg); }
+        }
+
+        .lighthouse-btn {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: linear-gradient(180deg, #3a4550, #2a3540);
+            color: #f0e8d0;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            box-shadow:
+                0 4px 12px rgba(0,0,0,0.4),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            border: 2px solid #5a6570;
+            z-index: 4;
+        }
+
+        .lighthouse-btn::before {
+            content: "";
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 8px;
+            border-radius: 50%;
+            background: #ffd040;
+            box-shadow: 0 0 8px #ffd040;
+            vertical-align: middle;
+        }
+
+
+        /* =====================================================
+           BATEAU PIRATE — cabine du capitaine
+        ===================================================== */
+
+        #pirateShip {
+            background: linear-gradient(180deg, #1a1410 0%, #251c16 100%);
+        }
+
+        #pirateShip .scene-layer.planks {
+            bottom: 0;
+            top: auto;
+            height: 30%;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #4a3828 0,
+                    #4a3828 70px,
+                    #3a2a1c 70px,
+                    #3a2a1c 72px
+                );
+            box-shadow: inset 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        #pirateShip .scene-layer.wall-left {
+            bottom: 30%;
+            top: 0;
+            left: 0;
+            width: 18%;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    #3a2a1c 0,
+                    #3a2a1c 40px,
+                    #4a3828 40px,
+                    #4a3828 42px
+                );
+            transform: perspective(200px) rotateY(8deg);
+            transform-origin: left center;
+        }
+
+        #pirateShip .scene-layer.wall-right {
+            bottom: 30%;
+            top: 0;
+            right: 0;
+            width: 18%;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    #3a2a1c 0,
+                    #3a2a1c 40px,
+                    #4a3828 40px,
+                    #4a3828 42px
+                );
+            transform: perspective(200px) rotateY(-8deg);
+            transform-origin: right center;
+        }
+
+        #pirateShip .scene-layer.lantern {
+            top: 12%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 80px;
+            background:
+                radial-gradient(
+                    ellipse 80% 60% at 50% 30%,
+                    rgba(255,180,80,0.25),
+                    transparent 70%
+                );
+        }
+
+        .porthole {
+            position: absolute;
+            left: 6%;
+            bottom: 38%;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            border: 8px solid #6b5030;
+            background:
+                radial-gradient(circle at 30% 30%, #4a90c0, #1a3050);
+            box-shadow:
+                inset 0 0 20px rgba(0,0,0,0.5),
+                0 4px 16px rgba(0,0,0,0.4);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .porthole::before {
+            content: "";
+            position: absolute;
+            inset: 12%;
+            border-radius: 50%;
+            border: 3px solid rgba(107,80,48,0.6);
+        }
+
+        .portrait {
+            width: 100px;
+            height: 120px;
+            padding: 0;
+            background: #2a2018;
+            border: 10px solid #8b6914;
+            outline: 3px solid #5a4010;
+            box-shadow:
+                0 10px 30px rgba(0,0,0,0.5),
+                inset 0 0 16px rgba(0,0,0,0.3);
+            z-index: 3;
+        }
+
+        .portrait::after {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            background:
+                linear-gradient(180deg, #4a3828 0%, #3a2818 40%, #2a2018 100%);
+        }
+
+        .portrait::before {
+            content: "";
+            position: absolute;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #6b5040;
+            z-index: 1;
+            box-shadow: 0 50px 0 -8px #3a3028;
+        }
+
+        .chest {
+            width: 100px;
+            height: 70px;
+            z-index: 3;
+        }
+
+        .chest::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55px;
+            background: linear-gradient(180deg, #6b4a28, #4a3018);
+            border: 3px solid #3a2010;
+            border-radius: 4px 4px 6px 6px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .chest::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 28px;
+            background: linear-gradient(180deg, #8b6030, #6b4828);
+            border: 3px solid #3a2010;
+            border-radius: 8px 8px 0 0;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.1);
+        }
+
+
+        /* =====================================================
+           DÉTAILS SUPPLÉMENTAIRES — props réutilisables
+        ===================================================== */
+
+        .prop-rug {
+            width: 180px;
+            height: 70px;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #6b3020 0, #6b3020 12px,
+                    #8b4030 12px, #8b4030 24px
+                );
+            border-radius: 4px;
+            opacity: 0.85;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .prop-lamp {
+            width: 50px;
+            height: 80px;
+        }
+
+        .prop-lamp::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 30px;
+            background: linear-gradient(180deg, #e8dcc8, #c8b898);
+            border-radius: 20px 20px 4px 4px;
+            box-shadow: 0 0 25px rgba(255,220,150,0.5);
+        }
+
+        .prop-lamp::after {
+            content: "";
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 52px;
+            background: #4a4038;
+        }
+
+        .prop-frame {
+            width: 60px;
+            height: 48px;
+            border: 5px solid #5a4010;
+            background: linear-gradient(135deg, #607080, #405060);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .prop-cloud {
+            width: 100px;
+            height: 40px;
+            background: rgba(255,255,255,0.85);
+            border-radius: 40px;
+            box-shadow:
+                -30px 8px 0 -5px rgba(255,255,255,0.8),
+                30px 5px 0 -8px rgba(255,255,255,0.75);
+        }
+
+        .prop-bush {
+            width: 70px;
+            height: 45px;
+            background: radial-gradient(ellipse, #3a7828, #2a5820);
+            border-radius: 50% 50% 40% 40%;
+            box-shadow:
+                -20px 5px 0 -8px #357025,
+                20px 8px 0 -10px #3a8028;
+        }
+
+        .prop-rock {
+            width: 50px;
+            height: 30px;
+            background: linear-gradient(180deg, #7a7a72, #5a5a52);
+            border-radius: 40% 50% 30% 40%;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+        }
+
+        .prop-log {
+            width: 90px;
+            height: 28px;
+            background: linear-gradient(180deg, #6b4a30, #4a3020);
+            border-radius: 14px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+
+        .prop-log::after {
+            content: "";
+            position: absolute;
+            right: -4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #c8a878, #8b6840);
+        }
+
+        .prop-campfire {
+            width: 50px;
+            height: 55px;
+        }
+
+        .prop-campfire::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 12px;
+            background: #4a3020;
+            border-radius: 4px;
+        }
+
+        .prop-campfire::after {
+            content: "";
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-bottom: 38px solid #e87020;
+            filter: drop-shadow(0 0 12px rgba(255,120,40,0.7));
+            animation: fireFlicker 0.8s infinite alternate;
+        }
+
+        @keyframes fireFlicker {
+            from { transform: translateX(-50%) scale(1); opacity: 0.9; }
+            to   { transform: translateX(-50%) scale(1.08); opacity: 1; }
+        }
+
+        .prop-fence {
+            height: 55px;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #e8e8e8 0, #e8e8e8 8px,
+                    transparent 8px, transparent 50px
+                );
+            border-bottom: 4px solid #ccc;
+        }
+
+        .prop-umbrella {
+            width: 80px;
+            height: 90px;
+        }
+
+        .prop-umbrella::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 40px;
+            background: #e84060;
+            border-radius: 80px 80px 0 0;
+            box-shadow: inset 0 -6px 0 rgba(0,0,0,0.1);
+        }
+
+        .prop-umbrella::after {
+            content: "";
+            position: absolute;
+            top: 36px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 54px;
+            background: #ccc;
+        }
+
+        .prop-ladder {
+            width: 30px;
+            height: 70px;
+            background:
+                repeating-linear-gradient(
+                    180deg,
+                    #aaa 0, #aaa 3px,
+                    transparent 3px, transparent 16px
+                );
+            border-left: 4px solid #999;
+            border-right: 4px solid #999;
+        }
+
+        .prop-barrel {
+            width: 45px;
+            height: 55px;
+            background: linear-gradient(90deg, #5a3820, #7a5030, #5a3820);
+            border-radius: 6px;
+            border: 2px solid #3a2010;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.3);
+        }
+
+        .prop-barrel::before {
+            content: "";
+            position: absolute;
+            top: 30%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #3a2010;
+        }
+
+        .prop-wheel {
+            width: 80px;
+            height: 80px;
+            border: 8px solid #5a4030;
+            border-radius: 50%;
+            background:
+                repeating-conic-gradient(
+                    from 0deg,
+                    #6b5038 0deg 30deg,
+                    #4a3828 30deg 60deg
+                );
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        }
+
+        .prop-wheel::after {
+            content: "";
+            position: absolute;
+            inset: 30%;
+            border-radius: 50%;
+            background: #3a2818;
+        }
+
+        .prop-map {
+            width: 70px;
+            height: 50px;
+            background: #d4c4a0;
+            border: 2px solid #8b6840;
+            border-radius: 2px;
+            box-shadow: 2px 3px 8px rgba(0,0,0,0.3);
+            transform: rotate(-5deg);
+        }
+
+        .prop-skull {
+            width: 30px;
+            height: 30px;
+            background: #e8e0d0;
+            border-radius: 50% 50% 40% 40%;
+            box-shadow: inset 0 -4px 0 #ccc;
+        }
+
+        .prop-skull::before,
+        .prop-skull::after {
+            content: "";
+            position: absolute;
+            top: 10px;
+            width: 6px;
+            height: 6px;
+            background: #333;
+            border-radius: 50%;
+        }
+
+        .prop-skull::before { left: 7px; }
+        .prop-skull::after  { right: 7px; }
+
+        .prop-sink {
+            width: 70px;
+            height: 45px;
+            background: #d0d0d0;
+            border-radius: 8px 8px 20px 20px;
+            border: 3px solid #aaa;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .prop-sink::after {
+            content: "";
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 22px;
+            background: #999;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .prop-fridge {
+            width: 70px;
+            height: 130px;
+            background: linear-gradient(90deg, #e8e8e8, #f5f5f5, #e0e0e0);
+            border: 2px solid #bbb;
+            border-radius: 4px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+        }
+
+        .prop-fridge::before {
+            content: "";
+            position: absolute;
+            right: 8px;
+            top: 30%;
+            width: 6px;
+            height: 20px;
+            background: #aaa;
+            border-radius: 2px;
+        }
+
+        .prop-chair {
+            width: 45px;
+            height: 55px;
+        }
+
+        .prop-chair::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 6px;
+            background: #5a4030;
+            border-radius: 2px;
+        }
+
+        .prop-chair::after {
+            content: "";
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 32px;
+            height: 28px;
+            background: #6b5040;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .prop-trash {
+            width: 40px;
+            height: 50px;
+            background: #555;
+            border-radius: 4px 4px 8px 8px;
+            border: 2px solid #444;
+        }
+
+        .prop-trash::before {
+            content: "";
+            position: absolute;
+            top: -6px;
+            left: -4px;
+            right: -4px;
+            height: 8px;
+            background: #666;
+            border-radius: 2px;
+        }
+
+        .prop-noodle {
+            width: 60px;
+            height: 14px;
+            background: #ff6040;
+            border-radius: 20px;
+            transform: rotate(-20deg);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .prop-towel {
+            width: 55px;
+            height: 22px;
+            background: repeating-linear-gradient(
+                90deg, #fff 0, #fff 6px, #e84040 6px, #e84040 12px
+            );
+            border-radius: 3px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .prop-backpack {
+            width: 40px;
+            height: 50px;
+            background: #2a5820;
+            border-radius: 8px 8px 12px 12px;
+            border: 2px solid #1a4010;
+        }
+
+        .prop-backpack::before {
+            content: "";
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 12px;
+            border: 3px solid #2a5820;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .prop-dune {
+            background: #1a2530;
+            border-radius: 50% 50% 0 0;
+        }
+
+        .prop-wave {
+            height: 6px;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(80,140,180,0.4) 0,
+                    rgba(80,140,180,0.4) 20px,
+                    transparent 20px,
+                    transparent 40px
+                );
+            animation: waveMove 4s linear infinite;
+        }
+
+        @keyframes waveMove {
+            from { background-position: 0 0; }
+            to   { background-position: 40px 0; }
+        }
+
+        .prop-building {
+            background: #0a1018;
+            box-shadow: inset 0 0 20px rgba(255,220,100,0.05);
+        }
+
+        .prop-window-light {
+            width: 4px;
+            height: 6px;
+            background: rgba(255,220,120,0.7);
+            border-radius: 1px;
+        }
+
+        .prop-beam {
+            height: 14px;
+            background: linear-gradient(180deg, #3a2818, #2a1810);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        .prop-candle {
+            width: 12px;
+            height: 30px;
+            background: linear-gradient(90deg, #e8dcc8, #f5ead8, #e8dcc8);
+            border-radius: 2px;
+        }
+
+        .prop-candle::after {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 14px;
+            background: radial-gradient(ellipse, #ffd040, #ff8020, transparent);
+            animation: fireFlicker 0.6s infinite alternate;
+        }
+
+        .prop-shelf {
+            height: 8px;
+            background: linear-gradient(180deg, #6b5040, #4a3828);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .prop-books {
+            display: flex;
+            gap: 3px;
+            align-items: flex-end;
+            height: 35px;
+        }
+
+        .prop-books span {
+            display: block;
+            width: 8px;
+            background: #8b4030;
+            border-radius: 1px;
+        }
+
+        .prop-books span:nth-child(2) { height: 28px; background: #405080; }
+        .prop-books span:nth-child(3) { height: 32px; background: #608040; }
+        .prop-books span:nth-child(4) { height: 24px; background: #806040; }
+        .prop-books span:nth-child(1) { height: 30px; }
+
+        .prop-ceiling-light {
+            width: 60px;
+            height: 20px;
+            background: radial-gradient(ellipse, rgba(255,230,180,0.35), transparent 70%);
+        }
+
+        .prop-ceiling-light::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 12px;
+            background: #ccc;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .tree-back {
+            opacity: 0.6;
+            filter: blur(0.5px);
+            z-index: 0 !important;
+        }
+
+        .tree-pine .tree-top {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 35px solid transparent;
+            border-right: 35px solid transparent;
+            border-bottom: 70px solid #1a4820;
+        }
+
+        .tree-pine .tree-mid {
+            position: absolute;
+            bottom: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 42px solid transparent;
+            border-right: 42px solid transparent;
+            border-bottom: 80px solid #204828;
+        }
+
+        .tree-pine .tree-trunk {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 45px;
+            background: #4a3020;
+        }
+
+
+        /* ---- INTRO extra layers ---- */
+
+        #intro .scene-layer.wainscot {
+            bottom: 28%;
+            top: auto;
+            height: 18%;
+            background: linear-gradient(180deg, #3a3430, #2e2824);
+            border-top: 2px solid #4a4440;
+        }
+
+        #intro .scene-layer.corner-shadow {
+            background:
+                radial-gradient(ellipse at 0% 100%, rgba(0,0,0,0.35), transparent 50%),
+                radial-gradient(ellipse at 100% 100%, rgba(0,0,0,0.35), transparent 50%);
+        }
+
+
+        /* ---- CUISINE extra layers ---- */
+
+        #villeneuve .scene-layer.window {
+            top: 8%;
+            right: 8%;
+            left: auto;
+            width: 22%;
+            height: 22%;
+            background:
+                linear-gradient(180deg, #1a2030 0%, #2a3850 100%);
+            border: 6px solid #8b7355;
+            box-shadow: inset 0 0 20px rgba(255,220,150,0.1);
+        }
+
+        #villeneuve .scene-layer.window::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #8b7355;
+        }
+
+        #villeneuve .scene-layer.window::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #8b7355;
+        }
+
+        #villeneuve .scene-layer.upper-cabinets {
+            top: 0;
+            bottom: auto;
+            height: 16%;
+            background: linear-gradient(180deg, #b8b0a8, #a09890);
+            border-bottom: 3px solid #908880;
+        }
+
+        #villeneuve .scene-layer.upper-cabinets::before {
+            content: "";
+            position: absolute;
+            inset: 20% 5% 25%;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0, transparent 8%,
+                    rgba(0,0,0,0.08) 8%, rgba(0,0,0,0.08) 8.5%
+                );
+        }
+
+        #villeneuve .scene-layer.splash {
+            bottom: 41%;
+            left: 5%;
+            width: 35%;
+            height: 3%;
+            background: rgba(180,160,140,0.5);
+        }
+
+
+        /* ---- FORÊT extra layers ---- */
+
+        #forest .scene-layer.hills {
+            bottom: 28%;
+            top: auto;
+            height: 15%;
+            background:
+                radial-gradient(ellipse 30% 100% at 15% 100%, #4a8838, transparent),
+                radial-gradient(ellipse 25% 100% at 50% 100%, #3a7828, transparent),
+                radial-gradient(ellipse 35% 100% at 85% 100%, #508840, transparent);
+        }
+
+        #forest .scene-layer.canopy {
+            top: 0;
+            bottom: auto;
+            height: 38%;
+            background:
+                radial-gradient(ellipse 20% 80% at 10% 100%, rgba(30,70,25,0.7), transparent),
+                radial-gradient(ellipse 25% 90% at 35% 100%, rgba(25,65,20,0.65), transparent),
+                radial-gradient(ellipse 22% 85% at 65% 100%, rgba(30,72,25,0.7), transparent),
+                radial-gradient(ellipse 20% 80% at 90% 100%, rgba(28,68,22,0.65), transparent);
+        }
+
+
+        /* ---- PISCINE extra layers ---- */
+
+        #pool .scene-layer.sky-clouds {
+            top: 0;
+            bottom: auto;
+            height: 38%;
+            background:
+                radial-gradient(ellipse 12% 8% at 20% 30%, rgba(255,255,255,0.9), transparent),
+                radial-gradient(ellipse 15% 10% at 55% 20%, rgba(255,255,255,0.85), transparent),
+                radial-gradient(ellipse 10% 7% at 80% 35%, rgba(255,255,255,0.8), transparent);
+        }
+
+        #pool .scene-layer.house-wall {
+            top: 22%;
+            bottom: auto;
+            left: 0;
+            right: 0;
+            height: 22%;
+            background: linear-gradient(180deg, #f0e8d8, #e0d0c0);
+            border-bottom: 3px solid #ccc;
+        }
+
+        #pool .scene-layer.house-wall::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 5%;
+            width: 18%;
+            height: 70%;
+            background: #a8c8e8;
+            border: 4px solid #888;
+        }
+
+        #pool .scene-layer.pool-ladder-deco {
+            bottom: 12%;
+            left: 14%;
+            width: 4%;
+            height: 20%;
+            background:
+                repeating-linear-gradient(
+                    180deg, #bbb 0, #bbb 4px,
+                    transparent 4px, transparent 14px
+                );
+            border-left: 3px solid #999;
+            border-right: 3px solid #999;
+        }
+
+
+        /* ---- PHARE extra layers ---- */
+
+        #lighthouse .scene-layer.horizon-glow {
+            bottom: 35%;
+            top: auto;
+            height: 8%;
+            background: linear-gradient(180deg, transparent, rgba(40,80,120,0.2));
+        }
+
+        #lighthouse .scene-layer.lighthouse-base {
+            bottom: 35%;
+            top: auto;
+            right: 14%;
+            left: auto;
+            width: 90px;
+            height: 45px;
+            background: #2a3540;
+            border-radius: 4px 4px 0 0;
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.4);
+        }
+
+        #lighthouse .scene-layer.lighthouse-base::before {
+            content: "";
+            position: absolute;
+            top: 30%;
+            left: 15%;
+            width: 25%;
+            height: 40%;
+            background: rgba(255,220,100,0.15);
+            border: 1px solid rgba(255,220,100,0.2);
+        }
+
+        #lighthouse .scene-layer.distant-lights {
+            bottom: 36%;
+            top: auto;
+            left: 5%;
+            width: 35%;
+            height: 6%;
+            background:
+                radial-gradient(circle at 10% 50%, rgba(255,200,80,0.5) 1px, transparent 2px),
+                radial-gradient(circle at 25% 70%, rgba(255,200,80,0.4) 1px, transparent 2px),
+                radial-gradient(circle at 40% 40%, rgba(255,200,80,0.5) 1px, transparent 2px),
+                radial-gradient(circle at 55% 60%, rgba(255,200,80,0.3) 1px, transparent 2px),
+                radial-gradient(circle at 70% 50%, rgba(255,200,80,0.4) 1px, transparent 2px);
+        }
+
+
+        /* ---- PIRATE extra layers ---- */
+
+        #pirateShip .scene-layer.ceiling {
+            top: 0;
+            bottom: auto;
+            height: 12%;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #2a2018 0, #2a2018 80px,
+                    #3a3020 80px, #3a3020 82px
+                );
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        #pirateShip .scene-layer.rug {
+            bottom: 28%;
+            top: auto;
+            left: 35%;
+            width: 30%;
+            height: 8%;
+            background:
+                repeating-linear-gradient(
+                    45deg,
+                    #6b2020 0, #6b2020 8px,
+                    #4a1818 8px, #4a1818 16px
+                );
+            border-radius: 4px;
+            opacity: 0.7;
+        }
+
+        #pirateShip .scene-layer.desk {
+            bottom: 30%;
+            top: auto;
+            left: 55%;
+            width: 22%;
+            height: 12%;
+            background: linear-gradient(180deg, #5a4030, #4a3020);
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.3);
+        }
+
+
+        /* =====================================================
+           IMAGES
+        ===================================================== */
+
+        .popupImage {
+            display: block;
+            max-width: 100%;
+            max-height: 65vh;
+            margin: 15px auto;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+
+        /* =====================================================
+           DATE / HEURE
+        ===================================================== */
+
+        .dateInput {
+            padding: 12px;
+            font-size: 18px;
+            margin: 8px;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+        }
+
+
+        /* =====================================================
+           APERÇU BILLET
+        ===================================================== */
+
+        #ticketPreview {
+            width: 100%;
+            max-width: 900px;
+            margin: 20px auto;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+
+        @media (max-width: 600px) {
+
+            .door {
+                width: 100px;
+                height: 170px;
+            }
+
+            .introSign {
+                width: 85%;
+                padding: 22px;
+                font-size: 26px;
+            }
+
+            .popup {
+                padding: 20px;
+            }
+
+            .tree {
+                width: 60px;
+                height: 140px;
+            }
+
+            .tree::after {
+                border-left-width: 32px;
+                border-right-width: 32px;
+                border-bottom-width: 90px;
+                bottom: 32px;
+            }
+
+            .tent {
+                width: 110px;
+                height: 85px;
+            }
+
+            .tent::before {
+                border-left-width: 55px;
+                border-right-width: 55px;
+                border-bottom-width: 68px;
+            }
+
+            .lighthouse-tower {
+                width: 36px;
+                height: 200px;
+                right: 12%;
+            }
+
+            .lighthouse-tower::before {
+                width: 34px;
+                height: 160px;
+            }
+
+            .tableau-frame {
+                width: 80px;
+                height: 68px;
+            }
+
+            .chest {
+                width: 75px;
+                height: 55px;
+            }
+
+            .portrait {
+                width: 75px;
+                height: 90px;
+            }
+
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+
+<div id="game">
+
+
+    <!-- =====================================================
+         INTRO — pièce sobre
+    ====================================================== -->
+
+    <div
+        id="intro"
+        class="room active"
+    >
+
+        <div class="scene-layer wall"></div>
+        <div class="scene-layer wainscot"></div>
+        <div class="scene-layer light"></div>
+        <div class="scene-layer corner-shadow"></div>
+        <div class="scene-layer baseboard"></div>
+        <div class="scene-layer floor"></div>
+
+        <div class="deco prop-lamp" style="left:8%; top:15%;"></div>
+        <div class="deco prop-lamp" style="right:12%; top:15%; transform: scale(0.9);"></div>
+        <div class="deco prop-frame" style="left:5%; top:28%;"></div>
+        <div class="deco prop-frame" style="left:12%; top:32%; transform: scale(0.8);"></div>
+        <div class="deco prop-shelf" style="right:6%; top:38%; width:14%;"></div>
+        <div class="deco prop-books" style="right:7%; top:30%;"><span></span><span></span><span></span><span></span></div>
+        <div class="deco prop-rug" style="left:35%; bottom:26%;"></div>
+        <div class="deco prop-ceiling-light" style="left:50%; top:3%; transform:translateX(-50%);"></div>
+
+        <div
+            class="introSign"
+            onclick="startIntro()"
+        >
+            Les énigmes<br>d'Eleonore
+        </div>
+
+        <div
+            id="introDoor"
+            class="door"
+            onclick="nextRoom('villeneuve')"
+        >
+            <span class="door-arrow">➜</span>
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PIÈCE 1 — CUISINE (soirée alcoolisée)
+    ====================================================== -->
+
+    <div
+        id="villeneuve"
+        class="room"
+    >
+
+        <div class="scene-layer upper-cabinets"></div>
+        <div class="scene-layer tiles"></div>
+        <div class="scene-layer cabinet"></div>
+        <div class="scene-layer counter"></div>
+        <div class="scene-layer splash"></div>
+        <div class="scene-layer stain"></div>
+        <div class="scene-layer window"></div>
+        <div class="scene-layer floor"></div>
+
+        <div class="deco prop-fridge" style="right:3%; bottom:28%;"></div>
+        <div class="deco prop-sink" style="left:38%; bottom:41%;"></div>
+        <div class="deco prop-chair" style="left:45%; bottom:22%;"></div>
+        <div class="deco prop-trash" style="left:52%; bottom:22%;"></div>
+        <div class="deco prop-shelf" style="left:3%; bottom:55%; width:20%;"></div>
+
+        <div
+            class="deco bottle bottle-champagne"
+            style="left:8%; bottom:22%; transform: rotate(-12deg);"
+        >
+            <span class="label">Champ.</span>
+        </div>
+
+        <div
+            class="deco bottle bottle-beer"
+            style="left:18%; bottom:20%; transform: rotate(8deg);"
+        >
+            <span class="label">Bière</span>
+        </div>
+
+        <div
+            class="deco bottle bottle-wine"
+            style="left:26%; bottom:22%; transform: rotate(-5deg);"
+        >
+            <span class="label">Vin</span>
+        </div>
+
+        <div
+            class="deco bottle bottle-wine"
+            style="left:34%; bottom:19%; transform: scale(0.85) rotate(15deg); opacity:0.7;"
+        >
+            <span class="label">Rosé</span>
+        </div>
+
+        <div
+            class="deco bottle bottle-beer"
+            style="left:14%; bottom:18%; transform: scale(0.75) rotate(-20deg); opacity:0.6;"
+        >
+            <span class="label">IPA</span>
+        </div>
+
+        <div
+            class="deco glass-deco"
+            style="left:16%; bottom:19%; transform: rotate(25deg);"
+        ></div>
+
+        <div
+            class="deco glass-deco"
+            style="left:24%; bottom:18%;"
+        ></div>
+
+        <div
+            class="deco glass-deco"
+            style="left:30%; bottom:17%; transform: rotate(-30deg); opacity:0.5;"
+        ></div>
+
+        <div class="cig-pack" style="left:58%; bottom:26%; transform: rotate(-8deg);">
+            <div class="cig-lines">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="cig-pack" style="left:64%; bottom:24%; transform: rotate(6deg) scale(0.92);">
+            <div class="cig-lines">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div
+            class="sign object tableau-frame"
+            style="left:64%; top:18%;"
+            onclick="openPuzzle()"
+        >
+            TABLEAU
+        </div>
+
+        <div
+            id="villeneuveDoor"
+            class="door"
+            onclick="nextRoom('forest')"
+        >
+            <span class="door-arrow">➜</span>
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PIÈCE 2 — FORÊT
+    ====================================================== -->
+
+    <div
+        id="forest"
+        class="room"
+    >
+
+        <div class="scene-layer fog"></div>
+        <div class="scene-layer canopy"></div>
+        <div class="scene-layer hills"></div>
+        <div class="scene-layer ground"></div>
+        <div class="scene-layer path"></div>
+
+        <div class="deco prop-cloud" style="left:10%; top:8%;"></div>
+        <div class="deco prop-cloud" style="left:55%; top:5%; transform:scale(0.8);"></div>
+        <div class="deco prop-cloud" style="right:8%; top:12%; transform:scale(1.1);"></div>
+
+        <div class="tree tree-back deco" style="left:2%; bottom:22%; transform:scale(0.7);"></div>
+        <div class="tree tree-back deco" style="left:25%; bottom:26%; transform:scale(0.55);"></div>
+        <div class="tree tree-back deco" style="right:22%; bottom:24%; transform:scale(0.65);"></div>
+        <div class="tree tree-back deco" style="right:2%; bottom:20%; transform:scale(0.75);"></div>
+
+        <div class="tree deco" style="left:5%; bottom:18%;"></div>
+        <div class="tree deco" style="left:15%; bottom:22%; transform:scale(0.85);"></div>
+        <div class="tree deco" style="right:5%; bottom:18%;"></div>
+        <div class="tree deco" style="right:15%; bottom:22%; transform:scale(0.9);"></div>
+        <div class="tree deco" style="left:28%; bottom:20%; transform:scale(0.75);"></div>
+        <div class="tree deco" style="right:28%; bottom:19%; transform:scale(0.8);"></div>
+
+        <div class="deco prop-bush" style="left:8%; bottom:28%;"></div>
+        <div class="deco prop-bush" style="left:32%; bottom:26%; transform:scale(0.8);"></div>
+        <div class="deco prop-bush" style="right:25%; bottom:27%;"></div>
+        <div class="deco prop-bush" style="right:8%; bottom:29%; transform:scale(0.85);"></div>
+        <div class="deco prop-rock" style="left:22%; bottom:27%;"></div>
+        <div class="deco prop-rock" style="right:32%; bottom:28%; transform:scale(0.7);"></div>
+        <div class="deco prop-log" style="left:12%; bottom:27%; transform:rotate(-5deg);"></div>
+        <div class="deco prop-log" style="right:18%; bottom:27%; transform:rotate(8deg);"></div>
+        <div class="deco prop-backpack" style="left:52%; bottom:27%;"></div>
+        <div class="deco prop-campfire" style="left:58%; bottom:27%;"></div>
+
+        <div
+            class="tent object"
+            style="left:38%; bottom:16%;"
+            onclick="showTentPhoto()"
+        >
+            <span class="tent-pole"></span>
+            <span class="tent-flap"></span>
+        </div>
+
+        <div
+            class="sign object forest-sign"
+            style="right:10%; top:22%;"
+            onclick="chooseDate()"
+        >
+            PANNEAU
+        </div>
+
+        <div
+            id="forestDoor"
+            class="door"
+            onclick="nextRoom('pool')"
+        >
+            <span class="door-arrow">➜</span>
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PIÈCE 3 — PISCINE
+    ====================================================== -->
+
+    <div
+        id="pool"
+        class="room"
+    >
+
+        <div class="scene-layer sky-clouds"></div>
+        <div class="scene-layer house-wall"></div>
+        <div class="scene-layer deck"></div>
+        <div class="scene-layer pool-area"></div>
+        <div class="scene-layer pool-ladder-deco"></div>
+
+        <div class="deco prop-fence" style="left:0; right:0; top:42%;"></div>
+        <div class="deco prop-umbrella" style="left:3%; bottom:42%;"></div>
+        <div class="deco prop-ladder" style="left:16%; bottom:30%;"></div>
+
+        <div class="deco bouee" style="left:48%; bottom:40%;"></div>
+        <div class="deco bouee" style="left:52%; bottom:38%; transform:scale(0.85);"></div>
+        <div class="deco bouee" style="left:68%; bottom:42%; transform:scale(0.75);"></div>
+        <div class="deco bouee" style="left:38%; bottom:36%; transform:scale(0.6); opacity:0.8;"></div>
+
+        <div class="deco transat" style="left:70%; bottom:28%; transform:rotate(-5deg);"></div>
+        <div class="deco transat" style="left:76%; bottom:26%; transform:rotate(8deg);"></div>
+        <div class="deco transat" style="left:82%; bottom:28%; transform:rotate(-3deg);"></div>
+        <div class="deco prop-towel" style="left:71%; bottom:32%;"></div>
+        <div class="deco prop-towel" style="left:79%; bottom:31%; transform:rotate(10deg);"></div>
+        <div class="deco prop-noodle" style="left:60%; bottom:38%;"></div>
+        <div class="deco prop-noodle" style="left:44%; bottom:35%; transform:rotate(30deg);"></div>
+
+        <div
+            class="sign object pool-sign"
+            style="left:10%; top:18%;"
+            onclick="showAuriacPhoto()"
+        >
+            PANNEAU
+        </div>
+
+        <div
+            class="ice object"
+            style="left:18%; bottom:25%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            class="ice object"
+            style="left:30%; bottom:18%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            class="ice object"
+            style="left:42%; bottom:30%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            class="ice object"
+            style="left:55%; bottom:20%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            class="ice object"
+            style="left:67%; bottom:28%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            class="ice object"
+            style="left:78%; bottom:18%;"
+            onclick="removeIce(this)"
+            aria-label="glace"
+        ></div>
+
+        <div
+            id="poolDoor"
+            class="door"
+            onclick="nextRoom('lighthouse')"
+        >
+            <span class="door-arrow">➜</span>
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PIÈCE 4 — PHARE Saint-Jean-de-Luz
+    ====================================================== -->
+
+    <div
+        id="lighthouse"
+        class="room"
+    >
+
+        <div class="scene-layer stars"></div>
+        <div class="scene-layer moon"></div>
+        <div class="scene-layer horizon-glow"></div>
+        <div class="scene-layer distant-lights"></div>
+        <div class="scene-layer coast"></div>
+        <div class="scene-layer sea"></div>
+        <div class="scene-layer lighthouse-base"></div>
+
+        <div class="deco prop-wave" style="left:0; right:0; bottom:37%;"></div>
+        <div class="deco prop-wave" style="left:0; right:0; bottom:36%; opacity:0.6;"></div>
+        <div class="deco prop-dune" style="left:0; width:30%; bottom:35%; height:5%;"></div>
+        <div class="deco prop-building" style="left:3%; bottom:36%; width:28%; height:8%;"></div>
+        <div class="deco prop-window-light" style="left:8%; bottom:39%;"></div>
+        <div class="deco prop-window-light" style="left:12%; bottom:38%;"></div>
+        <div class="deco prop-window-light" style="left:18%; bottom:39%;"></div>
+        <div class="deco prop-window-light" style="left:22%; bottom:37%;"></div>
+
+        <div class="lighthouse-tower">
+            <div class="lighthouse-glow"></div>
+        </div>
+
+        <div
+            id="lightBeam"
+            class="lightBeam"
+        ></div>
+
+        <button
+            class="object lighthouse-btn"
+            style="left:10%; bottom:25%;"
+            onclick="turnOnLighthouse()"
+        >
+            ALLUMER LE PHARE
+        </button>
+
+        <div
+            id="lighthouseDoor"
+            class="door"
+            onclick="nextRoom('pirateShip')"
+        >
+            <span class="door-arrow">➜</span>
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PIÈCE 5 — BATEAU PIRATE (cabine du capitaine)
+    ====================================================== -->
+
+    <div
+        id="pirateShip"
+        class="room"
+    >
+
+        <div class="scene-layer ceiling"></div>
+        <div class="scene-layer wall-left"></div>
+        <div class="scene-layer wall-right"></div>
+        <div class="scene-layer planks"></div>
+        <div class="scene-layer rug"></div>
+        <div class="scene-layer desk"></div>
+        <div class="scene-layer lantern"></div>
+
+        <div class="porthole"></div>
+        <div class="deco prop-wheel" style="right:8%; bottom:35%;"></div>
+        <div class="deco prop-barrel" style="left:5%; bottom:30%;"></div>
+        <div class="deco prop-barrel" style="left:10%; bottom:30%; transform:scale(0.85);"></div>
+        <div class="deco prop-map" style="left:58%; bottom:38%;"></div>
+        <div class="deco prop-candle" style="left:60%; bottom:40%;"></div>
+        <div class="deco prop-candle" style="left:72%; bottom:40%;"></div>
+        <div class="deco prop-skull" style="right:6%; top:22%;"></div>
+        <div class="deco prop-shelf" style="left:4%; top:35%; width:16%;"></div>
+        <div class="deco prop-beam" style="left:10%; top:10%; width:80%;"></div>
+
+        <div
+            class="portrait object"
+            style="left:20%; top:18%;"
+            onclick="showPortrait()"
+        ></div>
+
+        <div
+            class="chest object"
+            style="right:20%; bottom:22%;"
+            onclick="openChest()"
+        ></div>
+
+    </div>
+
+
+</div>
+
+
+
+<!-- =====================================================
+     POPUP
+====================================================== -->
+
+<div
+    id="popupContainer"
+>
+
+    <div
+        id="popup"
+        class="popup"
+    ></div>
+
+</div>
+
+
+
+<script>
+
+
+/* =========================================================
+   VARIABLES
+========================================================= */
+
+let currentRoom = "intro";
+
+let selectedPuzzlePiece = null;
+
+let iceRemaining = 6;
+
+
+/*
+    Ces deux variables vont conserver
+    le choix fait dans la pièce 2.
+*/
+
+let dateChoisie = "";
+
+let heureChoisie = "";
+
+
+let noButtonEscapeCount = 0;
+
+let ticketReady = false;
+
+let ticketDataUrl = "";
+
+let ticketDateFinale = "";
+
+let ticketHeureFinale = "";
+
+
+/* =========================================================
+   POPUPS
+========================================================= */
+
+function showPopup(content) {
+
+    document.getElementById("popup").innerHTML = content;
+
+    document
+        .getElementById("popupContainer")
+        .classList.add("active");
+}
+
+
+function closePopup() {
+
+    document
+        .getElementById("popupContainer")
+        .classList.remove("active");
+}
+
+
+/* =========================================================
+   CHANGEMENT DE PIÈCE
+========================================================= */
+
+function nextRoom(room) {
+
+    let doorID;
+
+
+    if (currentRoom === "intro") {
+
+        doorID = "introDoor";
+
+    } else {
+
+        doorID = currentRoom + "Door";
+
+    }
+
+
+    const door =
+        document.getElementById(doorID);
+
+
+    if (!door.classList.contains("open")) {
+
+        return;
+
+    }
+
+
+    document
+        .getElementById(currentRoom)
+        .classList.remove("active");
+
+
+    document
+        .getElementById(room)
+        .classList.add("active");
+
+
+    currentRoom = room;
+}
+
+
+/* =========================================================
+   INTRO
+========================================================= */
+
+function startIntro() {
+
+    noButtonEscapeCount = 0;
+
+
+    showPopup(`
+
+        <h2>Bonjour Eleonore 👀</h2>
+
+        <p>
+            Souhaites-tu commencer les énigmes ?
+        </p>
+
+
+        <button
+            class="yes"
+            onclick="acceptIntro()"
+        >
+            OUI
+        </button>
+
+
+        <button
+            id="noButton"
+            onclick="escapeNoButton(event)"
+        >
+            non
+        </button>
+
+    `);
+
+
+    setTimeout(
+        activateNoButton,
+        50
+    );
+}
+
+
+/* =========================================================
+   BOUTON NON QUI FUIT
+========================================================= */
+
+function activateNoButton() {
+
+    const button =
+        document.getElementById("noButton");
+
+
+    if (!button) {
+
+        return;
+
+    }
+
+
+    button.addEventListener(
+        "mouseenter",
+        escapeNoButton
+    );
+
+
+    button.addEventListener(
+        "touchstart",
+        escapeNoButton
+    );
+}
+
+
+function escapeNoButton(event) {
+
+    if (event) {
+
+        event.preventDefault();
+
+    }
+
+
+    const button =
+        document.getElementById("noButton");
+
+
+    if (!button) {
+
+        return;
+
+    }
+
+
+    noButtonEscapeCount++;
+
+
+    const popup =
+        document.querySelector(".popup");
+
+
+    const popupRect =
+        popup.getBoundingClientRect();
+
+
+    const buttonRect =
+        button.getBoundingClientRect();
+
+
+    const maxX =
+        Math.max(
+            0,
+            popupRect.width -
+            buttonRect.width -
+            20
+        );
+
+
+    const maxY =
+        Math.max(
+            0,
+            popupRect.height -
+            buttonRect.height -
+            20
+        );
+
+
+    const randomX =
+        Math.random() * maxX;
+
+
+    const randomY =
+        Math.random() * maxY;
+
+
+    button.style.position =
+        "absolute";
+
+
+    button.style.left =
+        randomX + "px";
+
+
+    button.style.top =
+        randomY + "px";
+
+
+    button.innerText =
+        noButtonEscapeCount >= 5
+            ? "vraiment ? 😭"
+            : "non";
+
+
+    return false;
+}
+
+
+function acceptIntro() {
+
+    closePopup();
+
+
+    document
+        .getElementById("introDoor")
+        .classList.add("open");
+}
+
+
+/* =========================================================
+   PUZZLE
+========================================================= */
+
+function openPuzzle() {
+
+    selectedPuzzlePiece = null;
+
+
+    const pieces = [];
+
+
+    for (let i = 0; i < 9; i++) {
+
+        pieces.push(i);
+
+    }
+
+
+    shuffleArray(pieces);
+
+
+    let puzzleHTML = `
+
+        <h2>Le tableau des règles</h2>
+
+        <p class="puzzleInstructions">
+
+            Le tableau a été mélangé.
+            Clique sur deux morceaux pour
+            les échanger.
+
+        </p>
+
+
+        <div id="puzzleArea">
+
+    `;
+
+
+    pieces.forEach(
+        (originalPosition) => {
+
+            puzzleHTML += `
+
+                <div
+                    class="puzzlePiece"
+                    data-original="${originalPosition}"
+                    onclick="selectPuzzlePiece(this)"
+                    style="
+                        background-position:
+                        ${getBackgroundX(originalPosition)}%
+                        ${getBackgroundY(originalPosition)}%;
+                    "
+                ></div>
+
+            `;
+
+        }
+    );
+
+
+    puzzleHTML += `
+
+        </div>
+
+        <p>
+            Reconstitue exactement le tableau.
+        </p>
+
+    `;
+
+
+    showPopup(puzzleHTML);
+}
+
+
+/* =========================================================
+   POSITION PUZZLE
+========================================================= */
+
+function getBackgroundX(index) {
+
+    const column =
+        index % 3;
+
+
+    return column * 50;
+}
+
+
+function getBackgroundY(index) {
+
+    const row =
+        Math.floor(index / 3);
+
+
+    return row * 50;
+}
+
+
+/* =========================================================
+   ÉCHANGE PUZZLE
+========================================================= */
+
+function selectPuzzlePiece(piece) {
+
+    if (!selectedPuzzlePiece) {
+
+        selectedPuzzlePiece = piece;
+
+        piece.classList.add("selected");
+
+        return;
+
+    }
+
+
+    if (
+        selectedPuzzlePiece === piece
+    ) {
+
+        piece.classList.remove("selected");
+
+        selectedPuzzlePiece = null;
+
+        return;
+
+    }
+
+
+    const first =
+        selectedPuzzlePiece;
+
+
+    const second =
+        piece;
+
+
+    const firstPosition =
+        first.dataset.original;
+
+
+    const secondPosition =
+        second.dataset.original;
+
+
+    first.dataset.original =
+        secondPosition;
+
+
+    second.dataset.original =
+        firstPosition;
+
+
+    updatePuzzlePiece(first);
+
+    updatePuzzlePiece(second);
+
+
+    first.classList.remove("selected");
+
+    selectedPuzzlePiece = null;
+
+
+    checkPuzzle();
+}
+
+
+function updatePuzzlePiece(piece) {
+
+    const index =
+        Number(
+            piece.dataset.original
+        );
+
+
+    piece.style.backgroundPosition =
+        `${getBackgroundX(index)}% ${getBackgroundY(index)}%`;
+}
+
+
+/* =========================================================
+   VÉRIFICATION PUZZLE
+========================================================= */
+
+function checkPuzzle() {
+
+    const pieces =
+        document.querySelectorAll(
+            ".puzzlePiece"
+        );
+
+
+    let correct = true;
+
+
+    pieces.forEach(
+        (piece, index) => {
+
+            if (
+                Number(
+                    piece.dataset.original
+                ) !== index
+            ) {
+
+                correct = false;
+
+            }
+
+        }
+    );
+
+
+    if (correct) {
+
+        setTimeout(() => {
+
+            showPopup(`
+
+                <h2>🎉 Félicitations !</h2>
+
+                <p>
+                    Vous avez obtenu un date
+                    avec Nico !
+                </p>
+
+                <p>
+                    Mais il va falloir aller
+                    plus loin pour en connaître
+                    les détails...
+                </p>
+
+
+                <button
+                    class="continue"
+                    onclick="finishPuzzle()"
+                >
+                    CONTINUER
+                </button>
+
+            `);
+
+        }, 300);
+
+    }
+}
+
+
+function finishPuzzle() {
+
+    closePopup();
+
+
+    document
+        .getElementById("villeneuveDoor")
+        .classList.add("open");
+}
+
+
+/* =========================================================
+   PHOTO TENTE
+========================================================= */
+
+function showTentPhoto() {
+
+    showPopup(`
+
+        <h2>📸</h2>
+
+
+        <img
+            class="popupImage"
+            src="asset/photo-tente.PNG"
+            onclick="closePopup()"
+            title="Cliquer pour fermer"
+        >
+
+
+        <p>
+            Clique sur la photo pour la fermer.
+        </p>
+
+    `);
+}
+
+
+/* =========================================================
+   CHOIX DATE
+========================================================= */
+
+function chooseDate() {
+
+    showPopup(`
+
+        <h2>Choisissez votre date</h2>
+
+        <p>
+            Quel jour souhaitez-vous rencontrer Nico ?
+        </p>
+
+
+        <input
+            id="dateInput"
+            class="dateInput"
+            type="date"
+        >
+
+
+        <br>
+
+
+        <p>
+            Et à quelle heure ?
+        </p>
+
+
+        <input
+            id="timeInput"
+            class="dateInput"
+            type="time"
+        >
+
+
+        <br>
+
+
+        <button
+            class="continue"
+            onclick="validateDate()"
+        >
+            VALIDER
+        </button>
+
+    `);
+}
+
+
+/* =========================================================
+   VALIDATION DATE
+========================================================= */
+
+function validateDate() {
+
+    dateChoisie =
+        document
+            .getElementById("dateInput")
+            .value;
+
+
+    heureChoisie =
+        document
+            .getElementById("timeInput")
+            .value;
+
+
+    if (
+        !dateChoisie ||
+        !heureChoisie
+    ) {
+
+        alert(
+            "Il faut choisir une date ET une heure 😭"
+        );
+
+        return;
+
+    }
+
+
+    closePopup();
+
+
+    document
+        .getElementById("forestDoor")
+        .classList.add("open");
+}
+
+
+/* =========================================================
+   PANNEAU AURIAC
+========================================================= */
+
+function showAuriacPhoto() {
+
+    showPopup(`
+
+        <h2>📍</h2>
+
+
+        <img
+            class="popupImage"
+            src="asset/panneau-auriac.png"
+            onclick="closePopup()"
+            title="Cliquer pour fermer"
+        >
+
+
+        <p>
+            Clique sur la photo pour la fermer.
+        </p>
+
+    `);
+}
+
+
+/* =========================================================
+   GLACES
+========================================================= */
+
+function removeIce(ice) {
+
+    if (
+        ice.classList.contains("removed")
+    ) {
+
+        return;
+
+    }
+
+
+    ice.classList.add("removed");
+
+
+    iceRemaining--;
+
+
+    if (
+        iceRemaining <= 0
+    ) {
+
+        document
+            .getElementById("poolDoor")
+            .classList.add("open");
+
+
+        showPopup(`
+
+            <h2>🍦 Bravo !</h2>
+
+            <p>
+                Vous avez retrouvé toutes
+                les glaces.
+            </p>
+
+
+            <button
+                class="continue"
+                onclick="closePopup()"
+            >
+                CONTINUER
+            </button>
+
+        `);
+    }
+}
+
+
+/* =========================================================
+   PHARE
+========================================================= */
+
+function turnOnLighthouse() {
+
+    document
+        .getElementById("lightBeam")
+        .classList.add("active");
+
+
+    showPopup(`
+
+        <h2>
+            🏴‍☠️ LES PIRATES VOUS ONT REPÉRÉS !!!
+        </h2>
+
+        <p>
+            Ils arrivent...
+        </p>
+
+
+        <button
+            class="continue"
+            onclick="continueLighthouse()"
+        >
+            SUIVANT
+        </button>
+
+    `);
+}
+
+
+function continueLighthouse() {
+
+    closePopup();
+
+
+    document
+        .getElementById("lighthouseDoor")
+        .classList.add("open");
+}
+
+
+/* =========================================================
+   PORTRAIT
+========================================================= */
+
+function showPortrait() {
+
+    showPopup(`
+
+        <h2>Le capitaine</h2>
+
+
+        <img
+            class="popupImage"
+            src="asset/portrait-capitaine.PNG"
+            onclick="closePopup()"
+            title="Cliquer pour fermer"
+        >
+
+
+        <p>
+            Clique sur la photo pour la fermer.
+        </p>
+
+    `);
+}
+
+
+/* =========================================================
+   COFFRE
+========================================================= */
+
+function openChest() {
+
+    /*
+        On vérifie d'abord que la date et
+        l'heure ont bien été choisies.
+    */
+
+    if (
+        !dateChoisie ||
+        !heureChoisie
+    ) {
+
+        showPopup(`
+
+            <h2>🤨</h2>
+
+            <p>
+                Euh... quelque chose manque.
+            </p>
+
+            <p>
+                Tu es censée avoir choisi
+                une date et une heure...
+            </p>
+
+
+            <button
+                class="continue"
+                onclick="closePopup()"
+            >
+                OUPS
+            </button>
+
+        `);
+
+        return;
+    }
+
+
+    /*
+        On transforme la date ISO
+        en date française lisible.
+    */
+
+    const dateObj =
+        new Date(
+            dateChoisie + "T00:00:00"
+        );
+
+
+    const dateFormatee =
+        dateObj.toLocaleDateString(
+            "fr-FR",
+            {
+                day: "2-digit",
+                month: "long",
+                year: "numeric"
+            }
+        );
+
+
+    /*
+        Exemple :
+        24 août 2026
+
+        devient :
+
+        24 AOÛT 2026
+    */
+
+    const dateFinale =
+        dateFormatee.toUpperCase();
+
+
+    /*
+        L'heure :
+
+        20:30
+
+        devient :
+
+        20H30
+    */
+
+    const heureFinale =
+        heureChoisie.replace(
+            ":",
+            "H"
+        );
+
+
+    showPopup(`
+
+        <h2>🏆 Félicitations !</h2>
+
+
+        <p>
+            Vous avez complété toutes les énigmes
+            et obtenu votre invitation à venir en
+            date avec Nico.
+        </p>
+
+
+        <h3>
+            📅 ${dateFinale}
+            <br>
+            🕐 ${heureFinale}
+        </h3>
+
+
+        <canvas
+            id="ticketPreview"
+            width="2000"
+            height="647"
+        ></canvas>
+
+
+        <br>
+
+
+        <button
+            id="btnDownloadTicket"
+            class="yes"
+            disabled
+        >
+            🎟️ TÉLÉCHARGER MON BILLET
+        </button>
+
+        <p id="ticketLoadingMsg" style="color:#666;font-size:14px;">
+            Préparation du billet...
+        </p>
+
+    `);
+
+
+    setupDownloadButton();
+
+
+    generateTicket(
+        dateFinale,
+        heureFinale
+    );
+}
+
+
+function setupDownloadButton() {
+
+    const btn =
+        document.getElementById("btnDownloadTicket");
+
+
+    if (!btn) {
+
+        return;
+
+    }
+
+
+    btn.onclick =
+        function() {
+
+            downloadTicket();
+
+        };
+}
+
+
+/* =========================================================
+   GÉNÉRATION DU BILLET
+========================================================= */
+
+function drawFallbackTicket(
+    ctx,
+    date,
+    heure
+) {
+
+    ctx.fillStyle = "#f5e6c8";
+
+    ctx.fillRect(
+        0,
+        0,
+        2000,
+        647
+    );
+
+
+    ctx.strokeStyle = "#8b6914";
+
+    ctx.lineWidth = 12;
+
+    ctx.strokeRect(
+        40,
+        40,
+        1920,
+        567
+    );
+
+
+    ctx.fillStyle = "#2a1810";
+
+    ctx.textAlign = "center";
+
+
+    ctx.font =
+        "bold 72px Georgia";
+
+    ctx.fillText(
+        "INVITATION",
+        1000,
+        160
+    );
+
+
+    ctx.font =
+        "48px Georgia";
+
+    ctx.fillText(
+        "Date avec Nico",
+        1000,
+        260
+    );
+
+
+    ctx.font =
+        "bold 40px Georgia";
+
+    ctx.fillText(
+        date,
+        1000,
+        380
+    );
+
+
+    ctx.fillText(
+        heure,
+        1000,
+        460
+    );
+
+
+    ctx.font =
+        "italic 32px Georgia";
+
+    ctx.fillText(
+        "Les énigmes d'Eleonore",
+        1000,
+        560
+    );
+}
+
+
+function generateTicket(
+    date,
+    heure
+) {
+
+    ticketReady = false;
+
+    ticketDataUrl = "";
+
+    ticketDateFinale = date;
+
+    ticketHeureFinale = heure;
+
+
+    const canvas =
+        document.getElementById(
+            "ticketPreview"
+        );
+
+
+    const loadingMsg =
+        document.getElementById(
+            "ticketLoadingMsg"
+        );
+
+
+    const downloadBtn =
+        document.getElementById(
+            "btnDownloadTicket"
+        );
+
+
+    if (!canvas) {
+
+        return;
+
+    }
+
+
+    const ctx =
+        canvas.getContext("2d");
+
+    if (!ctx) {
+
+        if (loadingMsg) {
+
+            loadingMsg.textContent =
+                "Le navigateur ne permet pas d'afficher le billet.";
+
+        }
+
+        return;
+
+    }
+
+
+    const image =
+        new Image();
+
+
+    image.onload =
+        function() {
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(
+                image,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#111111";
+            ctx.font = "bold 34px Georgia";
+            ctx.textBaseline = "middle";
+
+            ctx.fillText(
+                date,
+                1375,
+                330
+            );
+
+            ctx.fillText(
+                heure,
+                1375,
+                420
+            );
+
+            try {
+
+                ticketDataUrl =
+                    canvas.toDataURL("image/png");
+
+                ticketReady = true;
+
+                if (downloadBtn) {
+
+                    downloadBtn.disabled = false;
+
+                }
+
+                if (loadingMsg) {
+
+                    loadingMsg.textContent =
+                        "Ton billet est prêt !";
+
+                }
+
+            } catch (error) {
+
+                if (loadingMsg) {
+
+                    loadingMsg.textContent =
+                        "Erreur lors de la préparation du billet.";
+
+                }
+
+            }
+        };
+
+
+    image.onerror =
+        function() {
+
+            drawFallbackTicket(
+                ctx,
+                date,
+                heure
+            );
+
+            try {
+
+                ticketDataUrl =
+                    canvas.toDataURL("image/png");
+
+                ticketReady = true;
+
+                if (downloadBtn) {
+
+                    downloadBtn.disabled = false;
+
+                }
+
+                if (loadingMsg) {
+
+                    loadingMsg.textContent =
+                        "Ton billet est prêt !";
+
+                }
+
+            } catch (error) {
+
+                if (loadingMsg) {
+
+                    loadingMsg.textContent =
+                        "Erreur lors de la préparation du billet.";
+
+                }
+
+            }
+        };
+
+
+    image.src =
+        "asset/billet.png";
+}
+
+
+/* =========================================================
+   TÉLÉCHARGEMENT DU BILLET
+========================================================= */
+
+function downloadTicket() {
+
+    if (
+        !ticketReady ||
+        !ticketDataUrl
+    ) {
+
+        alert(
+            "Le billet n'est pas encore prêt, patiente un instant..."
+        );
+
+        return;
+
+    }
+
+
+    const link =
+        document.createElement("a");
+
+
+    link.href =
+        ticketDataUrl;
+
+
+    link.download =
+        "Invitation-Date-Nico.png";
+
+
+    link.rel = "noopener";
+
+
+    document
+        .body
+        .appendChild(link);
+
+
+    try {
+
+        link.click();
+
+    } catch (error) {
+
+        const fallbackWindow =
+            window.open(
+                ticketDataUrl,
+                "_blank"
+            );
+
+        if (!fallbackWindow) {
+
+            alert(
+                "Le téléchargement a été bloqué par le navigateur. Ouvre l'image dans un nouvel onglet et enregistre-la manuellement."
+            );
+
+        }
+
+    }
+
+
+    document
+        .body
+        .removeChild(link);
+}
+
+
+/* =========================================================
+   MÉLANGE
+========================================================= */
+
+function shuffleArray(array) {
+
+    for (
+        let i = array.length - 1;
+        i > 0;
+        i--
+    ) {
+
+        const j =
+            Math.floor(
+                Math.random() * (i + 1)
+            );
+
+
+        [
+            array[i],
+            array[j]
+        ] =
+        [
+            array[j],
+            array[i]
+        ];
+    }
+}
+
+
+</script>
+
+
+</body>
+
+</html>
